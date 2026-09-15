@@ -1,105 +1,80 @@
-SMS Spam Classification Using Logistic Regression
-Overview
-This project focuses on the automatic classification of SMS spam messages using a Logistic Regression model. It utilizes the SMS Spam Collection Dataset and employs TF-IDF for feature extraction. The model is trained using Gradient Descent, and hyperparameters are optimized using 5-fold Cross-Validation and Grid Search. The final model achieves a high accuracy of 0.96, and demonstrates excellent performance in terms of Precision, Recall, and F1-Score.
+# Logistic Regression for SMS Spam Classification — with a class-imbalance study
 
-Further evaluation of the model's performance is conducted through ROC curves and Precision-Recall curves, providing a thorough analysis of its effectiveness in detecting spam messages.
+Undergraduate research project, Southwest Jiaotong University.
+Logistic regression implemented from scratch — gradient descent, a hand-written cost function with L2
+and optional class weights — rather than a call to `sklearn.linear_model`.
 
-Key Features
-Dataset: The project uses the SMS Spam Collection dataset, which consists of labeled SMS messages categorized as "ham" (non-spam) and "spam".
+---
 
-Text Feature Extraction: The TF-IDF (Term Frequency-Inverse Document Frequency) method is employed to transform raw text into a sparse feature matrix for machine learning.
+## Why accuracy is the wrong headline here
 
-Model Training: The model is trained using Logistic Regression, with Gradient Descent as the optimization method.
+The SMS Spam Collection is **5,572 messages: 4,825 ham and 747 spam — spam is 13.4% of the data.**
 
-Hyperparameter Optimization: Hyperparameters such as regularization strength and learning rate are optimized using Grid Search with 5-fold Cross-Validation.
+A classifier that labels every message "ham" scores **86.6% accuracy** while catching zero spam. So the
+96% figure often quoted for this dataset is roughly nine points above a model that does nothing. What
+actually matters is recall on the minority class and what it costs in precision, which is what the four
+evaluation scripts explore.
 
-Performance Metrics: The model's effectiveness is evaluated using various metrics, including:
+## What is in `code/`
 
-Accuracy: 96%
-Precision, Recall, F1-Score
-ROC Curve
-Precision-Recall Curve
-Requirements
-Python 3.x
+| Script | What it varies |
+|---|---|
+| `模型评估（默认参数）.py` | baseline — unweighted logistic regression, default hyper-parameters |
+| `模型评估（超参数搜索）.py` | grid search over regularisation strength and learning rate, 5-fold CV |
+| `搜寻最优学习率.py` | learning-rate sweep for the gradient-descent solver |
+| `模型评估（增加样本权重）.py` | sample weighting |
+| `模型评估（按照样本数调整餐数）.py` | **balanced class weights**, computed as `w_c = n / (2·n_c)` |
 
-Libraries:
-nltk
-sklearn
-pandas
-numpy
-matplotlib
-seaborn
+The last one is the substantive experiment: the weighted cost is
 
-To install the necessary libraries, you can use pip:
+```
+J(θ) = -(1/n) Σ w_yᵢ · [ yᵢ log h(xᵢ) + (1-yᵢ) log(1-h(xᵢ)) ] + (λ/2n)‖θ‖²
+```
 
+with `w_c = n / (2·n_c)`, so the 747 spam messages carry the same aggregate weight as the 4,825 ham
+messages. This is the same reweighting `sklearn`'s `class_weight='balanced'` applies, written out here
+so the effect on the gradient is visible.
+
+## Pipeline
+
+```
+spam.csv  →  NLTK tokenisation / stopword removal  →  TF-IDF sparse matrix
+          →  logistic regression (batch gradient descent, L2, optional class weights)
+          →  accuracy · precision · recall · F1 · ROC · precision-recall curve
+```
+
+Reporting the precision-recall curve alongside ROC is deliberate: on a 13.4%-positive dataset the ROC
+curve is optimistic, because the large true-negative count flatters the false-positive rate.
+
+## Repository layout
+
+```
+code/            five training and evaluation scripts (see table above)
+Data/spam.csv    SMS Spam Collection, 5,572 labelled messages
+figure/          ROC, precision-recall and diagnostic plots
+Final Thesis/    full write-up (PDF + DOCX)
+References/      prior work consulted
+```
+
+## Running it
+
+```bash
 pip install nltk scikit-learn pandas numpy matplotlib seaborn
-Additionally, the NLTK dictionary is used in this project, which can be accessed via the NLTK API.
+python code/NLTK下载.py            # one-off: fetch the NLTK corpora
+python "code/模型评估（默认参数）.py"
+```
 
-Getting Started
-1. Clone the Repository
-git clone https://github.com/YOUR_USERNAME/BreadcrumbsThe-Research-on-Logistic-Regression-Model-for-SMS-Spam-Classification-.git
-cd BreadcrumbsThe-Research-on-Logistic-Regression-Model-for-SMS-Spam-Classification-
-2. Download the NLTK Data
-Before running the code, make sure the necessary NLTK data is downloaded. The NLTK dictionary can be accessed through the API by running:
-import nltk
-nltk.download('stopwords')
-nltk.download('punkt')
-3. Run the Code
-You can run the script to train and evaluate the logistic regression model:
-python sms_spam_classification.py
-This will automatically preprocess the dataset, extract features using TF-IDF, train the model, optimize the hyperparameters, and evaluate the performance.
+Script filenames are in Chinese; the table above maps them. The full write-up is in Chinese.
 
-Project Notes
-The SMS Spam Collection Dataset is available on the UCI Machine Learning Repository. If you haven't already downloaded it, make sure to place it in the correct directory or modify the path in the code.
+## Limitations
 
-The NLTK stopwords and punctuation list are used to clean the text data. These can be accessed using the NLTK API as shown in the code.
+- Single public dataset, single language. Nothing here transfers to a deployed spam filter, where the
+  adversary adapts and the base rate moves.
+- TF-IDF over unigrams discards word order entirely, which is most of what makes a message read as spam
+  to a human.
+- The class-weight comparison is reported on one train/test split; a repeated-split or nested-CV design
+  would give error bars on the recall gain.
 
-Grid Search with 5-fold Cross-Validation is computationally intensive, so make sure you have sufficient resources (CPU/RAM) if running on larger datasets.
+---
 
-Make sure to handle missing values and outliers in the dataset to ensure the model performs optimally.
-
-Evaluation Metrics
-Confusion Matrix: This helps in visualizing the performance of the model, showing the true positives, false positives, true negatives, and false negatives.
-
-ROC Curve: The Receiver Operating Characteristic curve helps in evaluating the trade-off between true positive rate (recall) and false positive rate.
-
-Precision-Recall Curve: A valuable metric, especially for imbalanced datasets like spam classification.
-
-Performance Results
-After training and optimization, the final model achieved the following performance on the test set:
-
-Accuracy: 96%
-Precision: 0.95
-Recall: 0.98
-F1-Score: 0.96
-The model was able to effectively classify spam messages, showing high performance on all evaluation metrics.
-
-GitHub Topics
-Here are some relevant GitHub topics related to this project:
-
-#MachineLearning
-#LogisticRegression
-#SMSSpamClassification
-#NLP
-#TextClassification
-#TF-IDF
-#DataScience
-#SpamDetection
-#GradientDescent
-Conclusion
-This project demonstrates the application of Logistic Regression for SMS spam classification, achieving high accuracy and strong performance metrics. The use of TF-IDF for text feature extraction and Gradient Descent for training makes this model both effective and efficient. The optimization of hyperparameters through Grid Search and Cross-Validation further enhances the model's predictive power.
-
-Feel free to contribute to this project or open an issue if you find any bugs or have suggestions for improvement!
-
-License
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-Notes on Project Usage:
-Ensure all dependencies are installed: Make sure to install the necessary libraries and download the required NLTK datasets as mentioned above.
-Dataset Path: If the dataset is located in a different path, make sure to adjust the file path in the code accordingly.
-Running the Code: Before running the code, ensure that you have the correct environment set up and that the necessary files (e.g., the dataset) are in place.
-
-Contact
-If you have any questions or issues with this project, feel free to reach out to me via email at:
-Email: [ljw2556826312@gmail.com]
-I will be happy to assist you!
+*Author: Jiawei Li (李嘉伟) · [github.com/yolowinnn](https://github.com/yolowinnn)*
